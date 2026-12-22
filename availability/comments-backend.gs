@@ -31,7 +31,7 @@ const BAD_WORDS = [
 ];
 
 function doGet(e) {
-  return json({ ok: true, comments: listComments() });
+  return json(listComments());
 }
 
 function doPost(e) {
