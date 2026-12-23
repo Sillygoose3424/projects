@@ -4,153 +4,235 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Is Furkan online?</title>
+<meta name="theme-color" content="#0b0d12">
+<meta property="og:title" content="Is Furkan online?">
+<meta property="og:description" content="Live availability, straight from his school timetable.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='38' fill='%232ee6a8'/></svg>">
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
+  :root {
+    --bg: #0b0d12;
+    --card: rgba(255,255,255,.045);
+    --line: rgba(255,255,255,.08);
+    --txt: #eef1f7;
+    --sub: #8b93a5;
+    --ok: #2ee6a8;
+    --no: #ff5d5d;
+    --accent: #4da3ff;
+  }
   body {
     min-height: 100vh;
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    background: #111318;
-    color: #e8eaf0;
-    padding: 24px;
+    color: var(--txt);
+    background: var(--bg);
+    padding: 28px 18px 60px;
     display: flex;
     flex-direction: column;
     align-items: center;
+    position: relative;
+    overflow-x: hidden;
   }
+  body::before, body::after {
+    content: '';
+    position: fixed;
+    width: 60vw; height: 60vw;
+    border-radius: 50%;
+    filter: blur(120px);
+    opacity: .16;
+    z-index: 0;
+    transition: background 1.2s ease;
+  }
+  body::before { top: -20vw; left: -15vw; background: var(--ok); }
+  body::after  { bottom: -25vw; right: -15vw; background: var(--accent); }
+  body.busy::before { background: var(--no); }
+  main { width: 100%; max-width: 440px; z-index: 1; }
+
+  header { display: flex; align-items: center; gap: 14px; margin-bottom: 22px; }
+  .avatar {
+    width: 52px; height: 52px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent), #7c5cff);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 22px; color: #fff;
+    box-shadow: 0 4px 20px rgba(77,163,255,.35);
+  }
+  header .who { line-height: 1.25; }
+  header .who b { font-size: 18px; }
+  header .who span { display: block; font-size: 13px; color: var(--sub); }
+
   .card {
-    background: #1a1d24;
-    border: 1px solid #2a2e38;
-    border-radius: 20px;
-    padding: 48px 40px;
-    max-width: 420px;
-    width: 100%;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 24px;
+    padding: 36px 28px;
     text-align: center;
-    box-shadow: 0 12px 40px rgba(0,0,0,.45);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    box-shadow: 0 18px 50px rgba(0,0,0,.45);
   }
   .dot {
-    width: 18px; height: 18px;
-    border-radius: 50%;
-    display: inline-block;
-    margin-bottom: 20px;
-    animation: pulse 2s infinite;
+    width: 16px; height: 16px; border-radius: 50%;
+    display: inline-block; margin-bottom: 16px;
   }
-  .available .dot { background: #2ecc71; box-shadow: 0 0 16px rgba(46,204,113,.7); }
-  .busy .dot { background: #e74c3c; box-shadow: 0 0 16px rgba(231,76,60,.7); }
-  .unknown .dot { background: #95a5a6; box-shadow: none; animation: none; }
-  @keyframes pulse {
-    0%, 100% { transform: scale(1); opacity: 1; }
-    50% { transform: scale(1.15); opacity: .75; }
+  .available .dot { background: var(--ok); box-shadow: 0 0 0 6px rgba(46,230,168,.14), 0 0 22px rgba(46,230,168,.8); animation: pulse 2.2s infinite; }
+  .busy .dot { background: var(--no); box-shadow: 0 0 0 6px rgba(255,93,93,.14), 0 0 22px rgba(255,93,93,.8); animation: pulse 2.2s infinite; }
+  @keyframes pulse { 0%,100% { transform: scale(1);} 50% { transform: scale(1.12);} }
+  .status { font-size: 44px; font-weight: 800; letter-spacing: -1.5px; margin-bottom: 6px; }
+  .available .status { color: var(--ok); }
+  .busy .status { color: var(--no); }
+  .detail { font-size: 15px; color: var(--sub); margin-bottom: 4px; }
+  .progress-wrap { margin: 18px auto 6px; max-width: 260px; }
+  .progress { height: 6px; border-radius: 99px; background: rgba(255,255,255,.08); overflow: hidden; }
+  .progress i { display: block; height: 100%; border-radius: 99px; background: var(--no); transition: width 1s ease; }
+  .badge {
+    display: none; font-size: 11.5px; font-weight: 600; color: #ffd166;
+    background: rgba(255,209,102,.1); border: 1px solid rgba(255,209,102,.25);
+    border-radius: 99px; padding: 4px 12px; margin: 12px auto 0; width: fit-content;
   }
-  .status {
-    font-size: 42px;
-    font-weight: 800;
-    letter-spacing: -1px;
-    margin-bottom: 8px;
-  }
-  .available .status { color: #2ecc71; }
-  .busy .status { color: #e74c3c; }
-  .unknown .status { color: #95a5a6; }
-  .question { font-size: 15px; color: #8b93a5; margin-bottom: 18px; }
   .note {
-    font-size: 16px;
-    color: #c8cdd9;
-    background: #22262f;
-    border-radius: 10px;
-    padding: 12px 16px;
-    margin-bottom: 18px;
-    display: none;
+    display: none; font-size: 15px; color: var(--txt);
+    background: rgba(255,255,255,.06); border-radius: 12px;
+    padding: 11px 15px; margin-top: 16px;
   }
-  .updated { font-size: 13px; color: #6b7280; }
-  /* Comments */
+
+  .section-title { font-size: 13px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--sub); margin: 26px 4px 10px; }
+  .today { display: flex; gap: 8px; overflow-x: auto; padding: 2px; scrollbar-width: none; }
+  .today::-webkit-scrollbar { display: none; }
+  .chip {
+    flex: 0 0 auto; background: var(--card); border: 1px solid var(--line);
+    border-radius: 14px; padding: 10px 14px; min-width: 108px;
+  }
+  .chip b { font-size: 14px; display: block; }
+  .chip span { font-size: 12px; color: var(--sub); }
+  .chip.now { border-color: var(--accent); background: rgba(77,163,255,.1); }
+  .chip.done { opacity: .38; }
+  .chips-empty { font-size: 14px; color: var(--sub); padding: 6px 4px; }
+
+  details.week {
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 18px; margin-top: 14px; overflow: hidden;
+  }
+  details.week summary {
+    cursor: pointer; padding: 14px 18px; font-size: 14px; font-weight: 600;
+    color: var(--sub); list-style: none; user-select: none;
+  }
+  details.week summary::-webkit-details-marker { display: none; }
+  details.week summary::after { content: ' +'; float: right; color: var(--sub); }
+  details.week[open] summary::after { content: ' −'; }
+  details.week summary:hover { color: var(--txt); }
+  .week-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; padding: 4px 12px 14px; }
+  .wday { font-size: 11px; text-align: center; color: var(--sub); padding-bottom: 4px; font-weight: 700; }
+  .wblocks { display: flex; flex-direction: column; gap: 4px; }
+  .wblock { border-radius: 8px; padding: 5px 6px; font-size: 10.5px; line-height: 1.25; color: #0b0d12; font-weight: 700; }
+  .wblock small { display: block; font-weight: 500; opacity: .75; }
+  .wdesc { padding: 0 18px 14px; font-size: 12px; color: var(--sub); }
+
   .comments {
-    background: #1a1d24;
-    border: 1px solid #2a2e38;
-    border-radius: 20px;
-    padding: 28px 24px;
-    max-width: 420px;
-    width: 100%;
-    margin-top: 20px;
-    text-align: left;
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 20px; padding: 24px 20px; margin-top: 22px;
   }
-  .comments h2 { font-size: 16px; margin-bottom: 14px; color: #c8cdd9; }
+  .comments h2 { font-size: 15px; margin-bottom: 14px; }
   .comments input, .comments textarea {
-    width: 100%;
-    background: #22262f;
-    border: 1px solid #2a2e38;
-    color: #e8eaf0;
-    border-radius: 8px;
-    padding: 9px 11px;
-    font-size: 14px;
-    font-family: inherit;
-    margin-bottom: 8px;
+    width: 100%; background: rgba(0,0,0,.25); border: 1px solid var(--line);
+    color: var(--txt); border-radius: 12px; padding: 10px 12px;
+    font-size: 14px; font-family: inherit; margin-bottom: 8px; outline: none;
   }
-  .comments textarea { resize: vertical; min-height: 56px; }
+  .comments input:focus, .comments textarea:focus { border-color: var(--accent); }
+  .comments textarea { resize: vertical; min-height: 60px; }
+  .comments-row { display: flex; align-items: center; gap: 10px; }
+  .counter { font-size: 11.5px; color: var(--sub); flex: 1; }
   .btn {
-    display: inline-block;
-    border: none;
-    border-radius: 8px;
-    padding: 10px 18px;
-    font-size: 14px;
-    font-weight: 700;
-    cursor: pointer;
-    color: #fff;
-    background: #3498db;
+    border: none; border-radius: 10px; padding: 9px 20px;
+    font-size: 14px; font-weight: 700; cursor: pointer; color: #fff;
+    background: linear-gradient(135deg, var(--accent), #7c5cff);
   }
-  .btn:disabled { opacity: .5; cursor: default; }
-  #commentMsg { font-size: 12px; color: #8b93a5; margin-top: 6px; min-height: 15px; }
-  #commentList { margin-top: 16px; }
-  .comment {
-    background: #22262f;
-    border-radius: 10px;
-    padding: 10px 12px;
-    margin-bottom: 8px;
+  .btn:disabled { opacity: .45; cursor: default; }
+  #commentMsg { font-size: 12px; color: var(--sub); margin-top: 6px; min-height: 15px; }
+  #commentList { margin-top: 14px; }
+  .comment { display: flex; gap: 10px; padding: 10px 2px; border-top: 1px solid var(--line); }
+  .comment .cav {
+    flex: 0 0 32px; width: 32px; height: 32px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 800; color: #fff;
   }
-  .comment .who { font-size: 13px; font-weight: 700; color: #3498db; }
-  .comment .when { font-size: 11px; color: #6b7280; margin-left: 6px; font-weight: 400; }
-  .comment .text { font-size: 14px; color: #c8cdd9; margin-top: 3px; word-wrap: break-word; white-space: pre-wrap; }
-  .empty { font-size: 13px; color: #6b7280; }
+  .comment .cbody { flex: 1; min-width: 0; }
+  .comment .meta { font-size: 12.5px; color: var(--sub); }
+  .comment .meta b { color: var(--txt); }
+  .comment .text { font-size: 14px; margin-top: 2px; word-wrap: break-word; white-space: pre-wrap; }
+  .empty { font-size: 13px; color: var(--sub); }
+  footer { margin-top: 30px; font-size: 12px; color: #4b5261; text-align: center; }
 </style>
 </head>
 <body>
+<main>
+  <header>
+    <div class="avatar">F</div>
+    <div class="who"><b>Furkan</b><span>availability, live</span></div>
+  </header>
+
   <div class="card unknown" id="card">
     <span class="dot"></span>
-    <div class="question">Is Furkan online right now?</div>
     <div class="status" id="statusText">Loading&hellip;</div>
+    <div class="detail" id="detailText"></div>
+    <div class="progress-wrap" id="progressWrap" style="display:none">
+      <div class="progress"><i id="progressBar"></i></div>
+    </div>
+    <div class="badge" id="manualBadge"></div>
     <div class="note" id="note"></div>
-    <div class="updated" id="updated"></div>
   </div>
+
+  <div class="section-title">Today</div>
+  <div class="today" id="today"></div>
+
+  <details class="week">
+    <summary>Whole week at a glance</summary>
+    <div class="week-grid" id="weekGrid"></div>
+    <div class="wdesc">Green = in class. Everything else is free time. Vienna time, holidays included.</div>
+  </details>
 
   <div class="comments" id="comments" style="display:none">
     <h2>Leave a comment</h2>
     <input type="text" id="cname" maxlength="30" placeholder="Your name (optional)">
     <textarea id="ctext" maxlength="500" placeholder="Say something nice..."></textarea>
-    <button class="btn" id="cbtn" onclick="postComment()">Post</button>
+    <div class="comments-row">
+      <span class="counter" id="counter">500</span>
+      <button class="btn" id="cbtn" onclick="postComment()">Post</button>
+    </div>
     <div id="commentMsg"></div>
     <div id="commentList" class="empty">Loading comments&hellip;</div>
   </div>
+
+  <footer>Times are Europe/Vienna · updates itself every minute</footer>
+</main>
 
 <script>
 // ===== CONFIG =====
 const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxBGZh8tgK1eAAuCIsOkgL84DmEAcGVjbMBCVsRvBDGm0nn40BDmxnZY0d1pMf7zCpG/exec';
 
 // ===== WEEKLY SCHOOL TIMETABLE (Europe/Vienna) =====
-// Busy intervals in minutes from midnight. From the Untis schedule.
+// { s, e } in minutes from midnight, name = subject, room shown where known.
 const SCHEDULE = {
-  1: [[530, 705], [805, 975]],            // Mon: 08:50-11:45, 13:25-16:15
-  2: [[530, 805]],                        // Tue: 08:50-13:25
-  3: [[480, 595], [645, 755], [865, 975]],// Wed: 08:00-09:55, 10:45-12:35, 14:25-16:15
-  4: [[480, 755]],                        // Thu: 08:00-12:35
-  5: [[480, 530], [645, 805], [865, 915]],// Fri: 08:00-08:50, 10:45-13:25, 14:25-15:15
-  6: [],                                  // Sat: free
-  0: []                                   // Sun: free
+  1: [ {s:530,e:645,name:'AF'}, {s:645,e:705,name:'BOM'}, {s:805,e:865,name:'GRL'}, {s:865,e:915,name:'BOM'}, {s:915,e:975,name:'GC'} ],
+  2: [ {s:530,e:595,name:'BV'}, {s:595,e:645,name:'SEM'}, {s:645,e:805,name:'FZ'} ],
+  3: [ {s:480,e:530,name:'SEM'}, {s:530,e:595,name:'FZ'}, {s:645,e:705,name:'GC'}, {s:705,e:755,name:'GC'}, {s:865,e:975,name:'BESP'} ],
+  4: [ {s:480,e:530,name:'BOM'}, {s:530,e:645,name:'GRL'}, {s:645,e:705,name:'BV'}, {s:705,e:755,name:'BAC'} ],
+  5: [ {s:480,e:530,name:'DRS'}, {s:645,e:705,name:'GRL'}, {s:705,e:755,name:'BOM'}, {s:755,e:805,name:'BOM'}, {s:865,e:915,name:'BOM'} ],
+  6: [], 0: []
 };
+const DAY_NAMES = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 
-function viennaNow() {
+// School holidays (Ferien): always available during these dates.
+const HOLIDAYS = [
+  { from: '2026-12-22', to: '2027-01-06' }
+];
+
+function viennaParts(offsetDays) {
+  const d = new Date(Date.now() + (offsetDays || 0) * 86400000);
   const fmt = new Intl.DateTimeFormat('en-GB', {
     timeZone: 'Europe/Vienna', weekday: 'short',
     year: 'numeric', month: '2-digit', day: '2-digit',
-    hour: '2-digit', minute: '2-digit', hour12: false, hourCycle: 'h23'
+    hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
   });
-  const get = (type) => (fmt.formatToParts(new Date()).find(p => p.type === type) || {}).value;
+  const get = (type) => (fmt.formatToParts(d).find(p => p.type === type) || {}).value;
   const days = { Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6, Sun: 0 };
   return {
     date: get('year') + '-' + get('month') + '-' + get('day'),
@@ -158,24 +240,35 @@ function viennaNow() {
     mins: parseInt(get('hour'), 10) * 60 + parseInt(get('minute'), 10)
   };
 }
+function isHoliday(dateStr) {
+  return HOLIDAYS.some(h => dateStr >= h.from && dateStr <= h.to);
+}
+function fmtHM(m) {
+  return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+}
 
-// School holidays (Ferien): during these dates always available.
-const HOLIDAYS = [
-  { from: '2026-12-22', to: '2027-01-06' }  // Weihnachtsferien, school resumes Thu 07.01.
-];
-
-function autoStatus() {
-  const now = viennaNow();
-  if (HOLIDAYS.some(h => now.date >= h.from && now.date <= h.to)) return 'available';
-  return (SCHEDULE[now.day] || []).some(([a, b]) => now.mins >= a && now.mins < b) ? 'busy' : 'available';
+function currentBlock() {
+  const now = viennaParts(0);
+  if (isHoliday(now.date)) return null;
+  return (SCHEDULE[now.day] || []).find(b => now.mins >= b.s && now.mins < b.e) || null;
+}
+function nextBlock() {
+  for (let off = 0; off < 8; off++) {
+    const p = viennaParts(off);
+    if (isHoliday(p.date)) continue;
+    const blocks = SCHEDULE[p.day] || [];
+    for (const b of blocks) {
+      if (off > 0 || b.s > p.mins) return { block: b, offset: off, start: p.mins + (b.s - p.mins) };
+    }
+  }
+  return null;
 }
 
 // ===== STATUS =====
 async function load() {
   try {
     const res = await fetch('status.json?t=' + Date.now(), { cache: 'no-store' });
-    const data = await res.json();
-    render(data);
+    render(await res.json());
   } catch (e) {
     render(null);
   }
@@ -184,63 +277,122 @@ async function load() {
 function render(data) {
   const card = document.getElementById('card');
   const statusText = document.getElementById('statusText');
+  const detailText = document.getElementById('detailText');
+  const progressWrap = document.getElementById('progressWrap');
+  const progressBar = document.getElementById('progressBar');
+  const badge = document.getElementById('manualBadge');
   const noteEl = document.getElementById('note');
-  const updatedEl = document.getElementById('updated');
-  card.className = 'card';
+  const todayEl = document.getElementById('today');
+  document.body.className = '';
 
-  // Manual override only counts while manual_until is in the future.
   const manualActive = data && data.status && data.manual_until && new Date(data.manual_until) > new Date();
-  const status = manualActive ? data.status : autoStatus();
+  const cur = currentBlock();
+  const status = manualActive ? data.status : (cur ? 'busy' : 'available');
 
-  card.classList.add(status === 'available' ? 'available' : 'busy');
+  card.className = 'card ' + (status === 'available' ? 'available' : 'busy');
+  document.body.classList.add(status);
   statusText.textContent = status === 'available' ? 'Yes, I am!' : 'No, sorry';
 
-  if (data && data.note) { noteEl.textContent = data.note; noteEl.style.display = 'block'; }
-
-  if (manualActive) {
-    const mins = Math.round((Date.now() - new Date(data.updated_at || Date.now())) / 60000);
-    let ago;
-    if (mins < 1) ago = 'just now';
-    else if (mins < 60) ago = mins + ' min ago';
-    else if (mins < 1440) ago = Math.round(mins / 60) + ' h ago';
-    else ago = Math.round(mins / 1440) + ' d ago';
-    updatedEl.textContent = 'Manually set ' + ago;
+  // Detail line + progress
+  progressWrap.style.display = 'none';
+  detailText.textContent = '';
+  if (status === 'busy') {
+    const b = manualActive ? null : cur;
+    if (b) {
+      detailText.textContent = 'In ' + b.name + ' until ' + fmtHM(b.e);
+      const now = viennaParts(0).mins;
+      const pct = Math.max(0, Math.min(100, ((now - b.s) / (b.e - b.s)) * 100));
+      progressWrap.style.display = 'block';
+      progressBar.style.width = pct.toFixed(1) + '%';
+    } else {
+      const mu = new Date(data.manual_until);
+      const h = mu.getHours(), m = mu.getMinutes();
+      detailText.textContent = 'until ' + String(h).padStart(2,'0') + ':' + String(m).padStart(2,'0');
+    }
   } else {
-    updatedEl.textContent = 'According to school timetable';
+    const nb = nextBlock();
+    if (!nb) {
+      detailText.textContent = 'Free for the next 7 days \u{1F389}';
+    } else if (nb.offset === 0) {
+      detailText.textContent = 'Next class today at ' + fmtHM(nb.block.s) + ' (' + nb.block.name + ')';
+    } else if (nb.offset === 1) {
+      detailText.textContent = 'Next class tomorrow at ' + fmtHM(nb.block.s) + ' (' + nb.block.name + ')';
+    } else {
+      const p = viennaParts(nb.offset);
+      detailText.textContent = 'Next class ' + DAY_NAMES[nb.day] + ' (' + p.date.slice(5) + ') at ' + fmtHM(nb.block.s) + ' (' + nb.block.name + ')';
+    }
   }
+
+  // Manual badge
+  if (manualActive) {
+    badge.style.display = 'block';
+    badge.textContent = 'Pinned manually until ' + fmtHM(new Date(data.manual_until).getHours() * 60 + new Date(data.manual_until).getMinutes());
+  } else {
+    badge.style.display = 'none';
+  }
+
+  // Note
+  if (data && data.note) { noteEl.textContent = data.note; noteEl.style.display = 'block'; }
+  else noteEl.style.display = 'none';
+
+  // Today chips
+  const p0 = viennaParts(0);
+  const blocks = (isHoliday(p0.date) ? [] : (SCHEDULE[p0.day] || []));
+  if (!blocks.length) {
+    todayEl.innerHTML = '<div class="chips-empty">No school today \u{1F389}</div>';
+  } else {
+    todayEl.innerHTML = blocks.map(b => {
+      const cls = p0.mins >= b.e ? 'chip done' : (p0.mins >= b.s ? 'chip now' : 'chip');
+      return '<div class="' + cls + '"><b>' + b.name + '</b><span>' + fmtHM(b.s) + ' &ndash; ' + fmtHM(b.e) + '</span></div>';
+    }).join('');
+  }
+
+  renderWeek();
+}
+
+// ===== WEEK GRID =====
+let weekRendered = false;
+function renderWeek() {
+  if (weekRendered) return;
+  weekRendered = true;
+  const colors = ['AF','BOM','GRL','GC','BV','SEM','FZ','BAC','DRS','BESP'];
+  const palette = ['#2ee6a8','#4da3ff','#7c5cff','#ff8fab','#ffd166','#5ce1e6','#ff9f68','#a0e777','#f28bd0','#9db4ff'];
+  const colorOf = n => palette[colors.indexOf(n) % palette.length] || '#888';
+  const grid = document.getElementById('weekGrid');
+  let head = '', cells = '';
+  for (let d = 1; d <= 5; d++) {
+    head += '<div class="wday">' + DAY_NAMES[d] + '</div>';
+    const blocks = SCHEDULE[d] || [];
+    cells += '<div class="wblocks">' + (blocks.length
+      ? blocks.map(b => '<div class="wblock" style="background:' + colorOf(b.name) + '">' + b.name + '<small>' + fmtHM(b.s) + '</small></div>').join('')
+      : '<div style="font-size:10.5px;color:var(--sub);text-align:center;padding:6px 0;">free</div>') + '</div>';
+  }
+  grid.innerHTML = head + cells;
 }
 
 load();
-setInterval(load, 60000); // refresh every minute
+setInterval(load, 60000);
 
 // ===== PROFANITY FILTER =====
 const BAD_WORDS = [
   'fuck','fuk','fck','shit','shyt','bitch','biatch','asshole','arsehole','arse','bastard',
   'dick','cock','cunt','piss','prick','wanker','slut','whore','douche','tits','bollocks',
   'nigger','nigga','faggot','fag','retard','spastic',
-  'scheisse','scheiße','arsch','arschloch','hurensohn','wichser','fotze','kackbratze',
-  'missgeburt','fresse','huren','leckerpissen'
+  'scheisse','arsch','arschloch','hurensohn','wichser','fotze','kackbratze','missgeburt','fresse','huren'
 ];
-
 function normalize(word) {
   return word.toLowerCase()
-    .replace(/@/g, 'a').replace(/4/g, 'a')
-    .replace(/0/g, 'o')
-    .replace(/[1!|]/g, 'i')
-    .replace(/3/g, 'e')
-    .replace(/[$5]/g, 's')
-    .replace(/7/g, 't')
-    .replace(/(.)\1{2,}/g, '$1')
-    .replace(/[^a-zäöüß]/g, '');
+    .replace(/@/g,'a').replace(/4/g,'a').replace(/0/g,'o')
+    .replace(/[1!|]/g,'i').replace(/3/g,'e').replace(/[$5]/g,'s').replace(/7/g,'t')
+    .replace(/(.)\1{2,}/g,'$1')
+    .replace(/[^a-zäöüß]/g,'');
 }
-
 function containsProfanity(text) {
   return text.split(/[\s,.!?;:]+/).some(w => {
     const n = normalize(w);
     return n.length > 1 && BAD_WORDS.some(b => n.includes(b) || (b.length >= 5 && levenshtein(n, b) <= 1));
   });
 }
-
 function levenshtein(a, b) {
   const m = a.length, n = b.length;
   if (Math.abs(m - n) > 2) return 99;
@@ -256,7 +408,12 @@ function levenshtein(a, b) {
 function esc(s) {
   return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 }
-
+const AVATAR_COLORS = ['#4da3ff','#7c5cff','#ff8fab','#ffd166','#2ee6a8','#5ce1e6','#ff9f68','#f28bd0'];
+function avatarFor(name) {
+  let h = 0;
+  for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0;
+  return AVATAR_COLORS[h % AVATAR_COLORS.length];
+}
 let lastPost = 0;
 
 async function postComment() {
@@ -264,7 +421,6 @@ async function postComment() {
   const btn = document.getElementById('cbtn');
   const name = document.getElementById('cname').value.trim() || 'Anonymous';
   const text = document.getElementById('ctext').value.trim();
-  if (!SCRIPT_URL) { msgEl.textContent = 'Comments are not set up yet.'; return; }
   if (!text) { msgEl.textContent = 'Write something first.'; return; }
   if (text.length > 500) { msgEl.textContent = 'Too long (max 500 characters).'; return; }
   if (containsProfanity(name) || containsProfanity(text)) {
@@ -278,14 +434,12 @@ async function postComment() {
   btn.disabled = true;
   msgEl.textContent = 'Posting...';
   try {
-    const res = await fetch(SCRIPT_URL, {
-      method: 'POST',
-      body: JSON.stringify({ name: name, message: text })
-    });
+    const res = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ name: name, message: text }) });
     const out = await res.json();
     if (!out.ok) throw new Error(out.error || 'failed');
     msgEl.textContent = 'Posted!';
     document.getElementById('ctext').value = '';
+    document.getElementById('counter').textContent = '500';
     lastPost = Date.now();
     loadComments();
   } catch (e) {
@@ -296,7 +450,6 @@ async function postComment() {
 
 async function loadComments() {
   const list = document.getElementById('commentList');
-  if (!SCRIPT_URL) return;
   try {
     const res = await fetch(SCRIPT_URL + '?t=' + Date.now(), { cache: 'no-store' });
     const comments = await res.json();
@@ -314,15 +467,24 @@ async function loadComments() {
       else if (ago < 60) when = ago + ' min ago';
       else if (ago < 1440) when = Math.round(ago / 60) + ' h ago';
       else when = d.toLocaleDateString();
-      return '<div class="comment"><span class="who">' + esc(c.name) + '</span>' +
-             '<span class="when">' + when + '</span>' +
-             '<div class="text">' + esc(c.message) + '</div></div>';
+      const initial = (c.name || '?').trim().charAt(0).toUpperCase();
+      return '<div class="comment">' +
+        '<div class="cav" style="background:' + avatarFor(c.name || '?') + '">' + esc(initial) + '</div>' +
+        '<div class="cbody"><div class="meta"><b>' + esc(c.name) + '</b> &middot; ' + when + '</div>' +
+        '<div class="text">' + esc(c.message) + '</div></div></div>';
     }).join('');
   } catch (e) {
     list.className = 'empty';
     list.textContent = 'Comments could not be loaded.';
   }
 }
+
+document.getElementById('ctext').addEventListener('input', function() {
+  document.getElementById('counter').textContent = String(500 - this.value.length);
+});
+document.getElementById('ctext').addEventListener('keydown', function(e) {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); postComment(); }
+});
 
 if (SCRIPT_URL) {
   document.getElementById('comments').style.display = 'block';
