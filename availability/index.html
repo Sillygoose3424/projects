@@ -147,16 +147,27 @@ const SCHEDULE = {
 function viennaNow() {
   const fmt = new Intl.DateTimeFormat('en-GB', {
     timeZone: 'Europe/Vienna', weekday: 'short',
-    hour: '2-digit', minute: '2-digit', hour12: false
+    year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', hour12: false, hourCycle: 'h23'
   });
   const get = (type) => (fmt.formatToParts(new Date()).find(p => p.type === type) || {}).value;
   const days = { Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6, Sun: 0 };
-  return { day: days[get('weekday')] ?? 0, mins: parseInt(get('hour'), 10) * 60 + parseInt(get('minute'), 10) };
+  return {
+    date: get('year') + '-' + get('month') + '-' + get('day'),
+    day: days[get('weekday')] ?? 0,
+    mins: parseInt(get('hour'), 10) * 60 + parseInt(get('minute'), 10)
+  };
 }
 
+// School holidays (Ferien): during these dates always available.
+const HOLIDAYS = [
+  { from: '2026-12-22', to: '2027-01-06' }  // Weihnachtsferien, school resumes Thu 07.01.
+];
+
 function autoStatus() {
-  const { day, mins } = viennaNow();
-  return (SCHEDULE[day] || []).some(([a, b]) => mins >= a && mins < b) ? 'busy' : 'available';
+  const now = viennaNow();
+  if (HOLIDAYS.some(h => now.date >= h.from && now.date <= h.to)) return 'available';
+  return (SCHEDULE[now.day] || []).some(([a, b]) => now.mins >= a && now.mins < b) ? 'busy' : 'available';
 }
 
 // ===== STATUS =====
