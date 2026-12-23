@@ -130,9 +130,34 @@
 
 <script>
 // ===== CONFIG =====
-// Paste your Google Apps Script web app URL between the quotes (ends with /exec).
-// Until then the comment section stays hidden.
 const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxBGZh8tgK1eAAuCIsOkgL84DmEAcGVjbMBCVsRvBDGm0nn40BDmxnZY0d1pMf7zCpG/exec';
+
+// ===== WEEKLY SCHOOL TIMETABLE (Europe/Vienna) =====
+// Busy intervals in minutes from midnight. From the Untis schedule.
+const SCHEDULE = {
+  1: [[530, 705], [805, 975]],            // Mon: 08:50-11:45, 13:25-16:15
+  2: [[530, 805]],                        // Tue: 08:50-13:25
+  3: [[480, 595], [645, 755], [865, 975]],// Wed: 08:00-09:55, 10:45-12:35, 14:25-16:15
+  4: [[480, 755]],                        // Thu: 08:00-12:35
+  5: [[480, 530], [645, 805], [865, 915]],// Fri: 08:00-08:50, 10:45-13:25, 14:25-15:15
+  6: [],                                  // Sat: free
+  0: []                                   // Sun: free
+};
+
+function viennaNow() {
+  const fmt = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Europe/Vienna', weekday: 'short',
+    hour: '2-digit', minute: '2-digit', hour12: false
+  });
+  const get = (type) => (fmt.formatToParts(new Date()).find(p => p.type === type) || {}).value;
+  const days = { Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6, Sun: 0 };
+  return { day: days[get('weekday')] ?? 0, mins: parseInt(get('hour'), 10) * 60 + parseInt(get('minute'), 10) };
+}
+
+function autoStatus() {
+  const { day, mins } = viennaNow();
+  return (SCHEDULE[day] || []).some(([a, b]) => mins >= a && mins < b) ? 'busy' : 'available';
+}
 
 // ===== STATUS =====
 async function load() {
@@ -151,23 +176,26 @@ function render(data) {
   const noteEl = document.getElementById('note');
   const updatedEl = document.getElementById('updated');
   card.className = 'card';
-  if (!data || !data.status) {
-    card.classList.add('unknown');
-    statusText.textContent = 'Unknown';
-    updatedEl.textContent = '';
-    return;
-  }
-  card.classList.add(data.status === 'available' ? 'available' : 'busy');
-  statusText.textContent = data.status === 'available' ? 'Yes, I am!' : 'No, sorry';
-  if (data.note) { noteEl.textContent = data.note; noteEl.style.display = 'block'; }
-  if (data.updated_at) {
-    const mins = Math.round((Date.now() - new Date(data.updated_at)) / 60000);
+
+  // Manual override only counts while manual_until is in the future.
+  const manualActive = data && data.status && data.manual_until && new Date(data.manual_until) > new Date();
+  const status = manualActive ? data.status : autoStatus();
+
+  card.classList.add(status === 'available' ? 'available' : 'busy');
+  statusText.textContent = status === 'available' ? 'Yes, I am!' : 'No, sorry';
+
+  if (data && data.note) { noteEl.textContent = data.note; noteEl.style.display = 'block'; }
+
+  if (manualActive) {
+    const mins = Math.round((Date.now() - new Date(data.updated_at || Date.now())) / 60000);
     let ago;
     if (mins < 1) ago = 'just now';
     else if (mins < 60) ago = mins + ' min ago';
     else if (mins < 1440) ago = Math.round(mins / 60) + ' h ago';
     else ago = Math.round(mins / 1440) + ' d ago';
-    updatedEl.textContent = 'Updated ' + ago;
+    updatedEl.textContent = 'Manually set ' + ago;
+  } else {
+    updatedEl.textContent = 'According to school timetable';
   }
 }
 
