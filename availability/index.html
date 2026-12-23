@@ -4,10 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Is Furkan online?</title>
+<meta name="description" content="Live availability, straight from his school timetable.">
 <meta name="theme-color" content="#0b0d12">
 <meta property="og:title" content="Is Furkan online?">
 <meta property="og:description" content="Live availability, straight from his school timetable.">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='38' fill='%232ee6a8'/></svg>">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" id="fav" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='38' fill='%232ee6a8'/></svg>">
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
   :root {
@@ -55,9 +57,15 @@
     font-weight: 800; font-size: 22px; color: #fff;
     box-shadow: 0 4px 20px rgba(77,163,255,.35);
   }
-  header .who { line-height: 1.25; }
+  header .who { line-height: 1.25; flex: 1; }
   header .who b { font-size: 18px; }
   header .who span { display: block; font-size: 13px; color: var(--sub); }
+  .langBtn {
+    border: 1px solid var(--line); background: var(--card); color: var(--sub);
+    border-radius: 99px; padding: 7px 13px; font-size: 12.5px; font-weight: 700;
+    cursor: pointer; font-family: inherit;
+  }
+  .langBtn:hover { color: var(--txt); border-color: var(--accent); }
 
   .card {
     background: var(--card);
@@ -93,6 +101,11 @@
     background: rgba(255,255,255,.06); border-radius: 12px;
     padding: 11px 15px; margin-top: 16px;
   }
+  .share {
+    margin-top: 16px; border: none; background: none; cursor: pointer;
+    font-size: 13px; color: var(--accent); font-weight: 600; font-family: inherit;
+  }
+  .share:hover { text-decoration: underline; }
 
   .section-title { font-size: 13px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--sub); margin: 26px 4px 10px; }
   .today { display: flex; gap: 8px; overflow-x: auto; padding: 2px; scrollbar-width: none; }
@@ -117,10 +130,11 @@
   }
   details.week summary::-webkit-details-marker { display: none; }
   details.week summary::after { content: ' +'; float: right; color: var(--sub); }
-  details.week[open] summary::after { content: ' −'; }
+  details.week[open] summary::after { content: ' \2212'; }
   details.week summary:hover { color: var(--txt); }
   .week-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; padding: 4px 12px 14px; }
   .wday { font-size: 11px; text-align: center; color: var(--sub); padding-bottom: 4px; font-weight: 700; }
+  .wday.today-col { color: var(--accent); }
   .wblocks { display: flex; flex-direction: column; gap: 4px; }
   .wblock { border-radius: 8px; padding: 5px 6px; font-size: 10.5px; line-height: 1.25; color: #0b0d12; font-weight: 700; }
   .wblock small { display: block; font-weight: 500; opacity: .75; }
@@ -160,16 +174,30 @@
   .comment .text { font-size: 14px; margin-top: 2px; word-wrap: break-word; white-space: pre-wrap; }
   .empty { font-size: 13px; color: var(--sub); }
   footer { margin-top: 30px; font-size: 12px; color: #4b5261; text-align: center; }
+
+  #toast {
+    position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%) translateY(20px);
+    background: #1d2330; color: var(--txt); border: 1px solid var(--line);
+    border-radius: 12px; padding: 10px 18px; font-size: 13.5px;
+    opacity: 0; pointer-events: none; transition: all .3s ease; z-index: 50;
+    box-shadow: 0 10px 30px rgba(0,0,0,.5);
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { animation: none !important; transition: none !important; }
+  }
 </style>
 </head>
 <body>
 <main>
   <header>
     <div class="avatar">F</div>
-    <div class="who"><b>Furkan</b><span>availability, live</span></div>
+    <div class="who"><b>Furkan</b><span id="subtitle"></span></div>
+    <button class="langBtn" id="langBtn" onclick="toggleLang()" aria-label="Language">DE</button>
   </header>
 
-  <div class="card unknown" id="card">
+  <div class="card unknown" id="card" aria-live="polite">
     <span class="dot"></span>
     <div class="status" id="statusText">Loading&hellip;</div>
     <div class="detail" id="detailText"></div>
@@ -178,38 +206,130 @@
     </div>
     <div class="badge" id="manualBadge"></div>
     <div class="note" id="note"></div>
+    <button class="share" id="shareBtn" onclick="share()"></button>
   </div>
 
-  <div class="section-title">Today</div>
+  <div class="section-title" id="todayTitle"></div>
   <div class="today" id="today"></div>
 
   <details class="week">
-    <summary>Whole week at a glance</summary>
+    <summary id="weekSummary"></summary>
     <div class="week-grid" id="weekGrid"></div>
-    <div class="wdesc">Green = in class. Everything else is free time. Vienna time, holidays included.</div>
+    <div class="wdesc" id="weekDesc"></div>
   </details>
 
   <div class="comments" id="comments" style="display:none">
-    <h2>Leave a comment</h2>
-    <input type="text" id="cname" maxlength="30" placeholder="Your name (optional)">
-    <textarea id="ctext" maxlength="500" placeholder="Say something nice..."></textarea>
+    <h2 id="commentsTitle"></h2>
+    <input type="text" id="cname" maxlength="30">
+    <textarea id="ctext" maxlength="500"></textarea>
     <div class="comments-row">
       <span class="counter" id="counter">500</span>
-      <button class="btn" id="cbtn" onclick="postComment()">Post</button>
+      <button class="btn" id="cbtn" onclick="postComment()"></button>
     </div>
     <div id="commentMsg"></div>
-    <div id="commentList" class="empty">Loading comments&hellip;</div>
+    <div id="commentList" class="empty"></div>
   </div>
 
-  <footer>Times are Europe/Vienna · updates itself every minute</footer>
+  <footer id="footer"></footer>
 </main>
+<div id="toast" role="status"></div>
 
 <script>
 // ===== CONFIG =====
 const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxBGZh8tgK1eAAuCIsOkgL84DmEAcGVjbMBCVsRvBDGm0nn40BDmxnZY0d1pMf7zCpG/exec';
 
+// ===== LANGUAGES =====
+var STRINGS = {
+  en: {
+    subtitle: 'availability, live',
+    yes: 'Yes, I am!',
+    no: 'No, sorry',
+    loading: 'Loading\u2026',
+    inClass: function(n, t) { return 'In ' + n + ' until ' + t; },
+    pinnedUntil: function(t) { return 'until ' + t; },
+    nextToday: function(t, n) { return 'Next class today at ' + t + ' (' + n + ')'; },
+    nextTomorrow: function(t, n) { return 'Next class tomorrow at ' + t + ' (' + n + ')'; },
+    nextOn: function(d, dt, t, n) { return 'Next class ' + d + ' (' + dt + ') at ' + t + ' (' + n + ')'; },
+    freeWeek: 'Free for the next 7 days \u{1F389}',
+    pinnedBadge: function(t) { return 'Pinned manually until ' + t; },
+    titleFree: 'Furkan is free \u2705',
+    titleBusy: 'Furkan is busy \u{1F534}',
+    titleBase: 'Is Furkan online?',
+    today: 'Today',
+    noSchool: 'No school today \u{1F389}',
+    week: 'Whole week at a glance',
+    weekDesc: 'Colored blocks = in class. Everything else is free time. Vienna time, holidays included.',
+    free: 'free',
+    comments: 'Leave a comment',
+    namePh: 'Your name (optional)',
+    msgPh: 'Say something nice...',
+    post: 'Post',
+    writeFirst: 'Write something first.',
+    tooLong: 'Too long (max 500 characters).',
+    friendly: 'Please keep it friendly, that word is not allowed.',
+    easy: 'Easy! You can post again in a few seconds.',
+    posting: 'Posting...',
+    posted: 'Posted!',
+    postFail: 'Could not post: ',
+    noComments: 'No comments yet. Be the first!',
+    loadFail: 'Comments could not be loaded.',
+    footer: 'Times are Europe/Vienna \u00b7 updates itself every minute',
+    justNow: 'just now',
+    minAgo: function(m) { return m + ' min ago'; },
+    hourAgo: function(h) { return h + ' h ago'; },
+    share: 'Share this page',
+    copied: 'Link copied!',
+    days: ['Sun','Mon','Tue','Wed','Thu','Fri','Sat']
+  },
+  de: {
+    subtitle: 'Verf\u00fcgbarkeit, live',
+    yes: 'Ja, bin frei!',
+    no: 'Nein, sorry',
+    loading: 'L\u00e4dt\u2026',
+    inClass: function(n, t) { return 'In ' + n + ' bis ' + t; },
+    pinnedUntil: function(t) { return 'bis ' + t; },
+    nextToday: function(t, n) { return 'N\u00e4chste Stunde heute um ' + t + ' (' + n + ')'; },
+    nextTomorrow: function(t, n) { return 'N\u00e4chste Stunde morgen um ' + t + ' (' + n + ')'; },
+    nextOn: function(d, dt, t, n) { return 'N\u00e4chste Stunde ' + d + ' (' + dt + ') um ' + t + ' (' + n + ')'; },
+    freeWeek: '7 Tage frei \u{1F389}',
+    pinnedBadge: function(t) { return 'Manuell gesetzt bis ' + t; },
+    titleFree: 'Furkan ist frei \u2705',
+    titleBusy: 'Furkan ist besch\u00e4ftigt \u{1F534}',
+    titleBase: 'Ist Furkan online?',
+    today: 'Heute',
+    noSchool: 'Heute keine Schule \u{1F389}',
+    week: 'Ganze Woche im \u00dcberblick',
+    weekDesc: 'Farbige Bl\u00f6cke = Unterricht. Alles andere ist frei. Wiener Zeit, Ferien eingerechnet.',
+    free: 'frei',
+    comments: 'Schreib einen Kommentar',
+    namePh: 'Dein Name (optional)',
+    msgPh: 'Schreib was Nettes...',
+    post: 'Senden',
+    writeFirst: 'Schreib erst was.',
+    tooLong: 'Zu lang (max. 500 Zeichen).',
+    friendly: 'Bitte friendly bleiben, dieses Wort ist nicht erlaubt.',
+    easy: 'Easy! Du kannst in ein paar Sekunden wieder posten.',
+    posting: 'Sendet...',
+    posted: 'Gesendet!',
+    postFail: 'Konnte nicht gesendet werden: ',
+    noComments: 'Noch keine Kommentare. Sei der Erste!',
+    loadFail: 'Kommentare konnten nicht geladen werden.',
+    footer: 'Zeiten in Wiener Zeit \u00b7 aktualisiert sich selbst jede Minute',
+    justNow: 'gerade eben',
+    minAgo: function(m) { return 'vor ' + m + ' Min.'; },
+    hourAgo: function(h) { return 'vor ' + h + ' Std.'; },
+    share: 'Seite teilen',
+    copied: 'Link kopiert!',
+    days: ['So','Mo','Di','Mi','Do','Fr','Sa']
+  }
+};
+var lang = 'en';
+try {
+  lang = localStorage.getItem('lang') || (((navigator.language || '') + '').toLowerCase().indexOf('de') === 0 ? 'de' : 'en');
+} catch (e) {}
+function t(key) { return STRINGS[lang][key]; }
+
 // ===== WEEKLY SCHOOL TIMETABLE (Europe/Vienna) =====
-// { s, e } in minutes from midnight, name = subject, room shown where known.
 const SCHEDULE = {
   1: [ {s:530,e:645,name:'AF'}, {s:645,e:705,name:'BOM'}, {s:805,e:865,name:'GRL'}, {s:865,e:915,name:'BOM'}, {s:915,e:975,name:'GC'} ],
   2: [ {s:530,e:595,name:'BV'}, {s:595,e:645,name:'SEM'}, {s:645,e:805,name:'FZ'} ],
@@ -218,9 +338,7 @@ const SCHEDULE = {
   5: [ {s:480,e:530,name:'DRS'}, {s:645,e:705,name:'GRL'}, {s:705,e:755,name:'BOM'}, {s:755,e:805,name:'BOM'}, {s:865,e:915,name:'BOM'} ],
   6: [], 0: []
 };
-const DAY_NAMES = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 
-// School holidays (Ferien): always available during these dates.
 const HOLIDAYS = [
   { from: '2026-12-22', to: '2027-01-06' }
 ];
@@ -246,7 +364,6 @@ function isHoliday(dateStr) {
 function fmtHM(m) {
   return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
 }
-
 function currentBlock() {
   const now = viennaParts(0);
   if (isHoliday(now.date)) return null;
@@ -258,13 +375,14 @@ function nextBlock() {
     if (isHoliday(p.date)) continue;
     const blocks = SCHEDULE[p.day] || [];
     for (const b of blocks) {
-      if (off > 0 || b.s > p.mins) return { block: b, offset: off, start: p.mins + (b.s - p.mins) };
+      if (off > 0 || b.s > p.mins) return { block: b, offset: off };
     }
   }
   return null;
 }
 
 // ===== STATUS =====
+var lastData = null;
 async function load() {
   try {
     const res = await fetch('status.json?t=' + Date.now(), { cache: 'no-store' });
@@ -275,6 +393,7 @@ async function load() {
 }
 
 function render(data) {
+  lastData = data;
   const card = document.getElementById('card');
   const statusText = document.getElementById('statusText');
   const detailText = document.getElementById('detailText');
@@ -291,55 +410,55 @@ function render(data) {
 
   card.className = 'card ' + (status === 'available' ? 'available' : 'busy');
   document.body.classList.add(status);
-  statusText.textContent = status === 'available' ? 'Yes, I am!' : 'No, sorry';
+  statusText.textContent = status === 'available' ? t('yes') : t('no');
+  document.title = status === 'available' ? t('titleFree') : t('titleBusy');
+  document.getElementById('fav').href = status === 'available'
+    ? "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='38' fill='%232ee6a8'/></svg>"
+    : "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='38' fill='%23ff5d5d'/></svg>";
 
-  // Detail line + progress
   progressWrap.style.display = 'none';
   detailText.textContent = '';
   if (status === 'busy') {
     const b = manualActive ? null : cur;
     if (b) {
-      detailText.textContent = 'In ' + b.name + ' until ' + fmtHM(b.e);
+      detailText.textContent = t('inClass')(b.name, fmtHM(b.e));
       const now = viennaParts(0).mins;
       const pct = Math.max(0, Math.min(100, ((now - b.s) / (b.e - b.s)) * 100));
       progressWrap.style.display = 'block';
       progressBar.style.width = pct.toFixed(1) + '%';
     } else {
       const mu = new Date(data.manual_until);
-      const h = mu.getHours(), m = mu.getMinutes();
-      detailText.textContent = 'until ' + String(h).padStart(2,'0') + ':' + String(m).padStart(2,'0');
+      detailText.textContent = t('pinnedUntil')(fmtHM(mu.getHours() * 60 + mu.getMinutes()));
     }
   } else {
     const nb = nextBlock();
     if (!nb) {
-      detailText.textContent = 'Free for the next 7 days \u{1F389}';
+      detailText.textContent = t('freeWeek');
     } else if (nb.offset === 0) {
-      detailText.textContent = 'Next class today at ' + fmtHM(nb.block.s) + ' (' + nb.block.name + ')';
+      detailText.textContent = t('nextToday')(fmtHM(nb.block.s), nb.block.name);
     } else if (nb.offset === 1) {
-      detailText.textContent = 'Next class tomorrow at ' + fmtHM(nb.block.s) + ' (' + nb.block.name + ')';
+      detailText.textContent = t('nextTomorrow')(fmtHM(nb.block.s), nb.block.name);
     } else {
       const p = viennaParts(nb.offset);
-      detailText.textContent = 'Next class ' + DAY_NAMES[nb.day] + ' (' + p.date.slice(5) + ') at ' + fmtHM(nb.block.s) + ' (' + nb.block.name + ')';
+      detailText.textContent = t('nextOn')(t('days')[nb.day], p.date.slice(5), fmtHM(nb.block.s), nb.block.name);
     }
   }
 
-  // Manual badge
   if (manualActive) {
+    const mu = new Date(data.manual_until);
     badge.style.display = 'block';
-    badge.textContent = 'Pinned manually until ' + fmtHM(new Date(data.manual_until).getHours() * 60 + new Date(data.manual_until).getMinutes());
+    badge.textContent = t('pinnedBadge')(fmtHM(mu.getHours() * 60 + mu.getMinutes()));
   } else {
     badge.style.display = 'none';
   }
 
-  // Note
   if (data && data.note) { noteEl.textContent = data.note; noteEl.style.display = 'block'; }
   else noteEl.style.display = 'none';
 
-  // Today chips
   const p0 = viennaParts(0);
   const blocks = (isHoliday(p0.date) ? [] : (SCHEDULE[p0.day] || []));
   if (!blocks.length) {
-    todayEl.innerHTML = '<div class="chips-empty">No school today \u{1F389}</div>';
+    todayEl.innerHTML = '<div class="chips-empty">' + t('noSchool') + '</div>';
   } else {
     todayEl.innerHTML = blocks.map(b => {
       const cls = p0.mins >= b.e ? 'chip done' : (p0.mins >= b.s ? 'chip now' : 'chip');
@@ -351,23 +470,69 @@ function render(data) {
 }
 
 // ===== WEEK GRID =====
-let weekRendered = false;
+var weekRendered = false;
 function renderWeek() {
   if (weekRendered) return;
   weekRendered = true;
-  const colors = ['AF','BOM','GRL','GC','BV','SEM','FZ','BAC','DRS','BESP'];
+  const subjects = ['AF','BOM','GRL','GC','BV','SEM','FZ','BAC','DRS','BESP'];
   const palette = ['#2ee6a8','#4da3ff','#7c5cff','#ff8fab','#ffd166','#5ce1e6','#ff9f68','#a0e777','#f28bd0','#9db4ff'];
-  const colorOf = n => palette[colors.indexOf(n) % palette.length] || '#888';
+  const colorOf = n => palette[subjects.indexOf(n) % palette.length] || '#888';
+  const todayDay = viennaParts(0).day;
   const grid = document.getElementById('weekGrid');
   let head = '', cells = '';
   for (let d = 1; d <= 5; d++) {
-    head += '<div class="wday">' + DAY_NAMES[d] + '</div>';
+    head += '<div class="wday' + (d === todayDay ? ' today-col' : '') + '">' + t('days')[d] + '</div>';
     const blocks = SCHEDULE[d] || [];
     cells += '<div class="wblocks">' + (blocks.length
       ? blocks.map(b => '<div class="wblock" style="background:' + colorOf(b.name) + '">' + b.name + '<small>' + fmtHM(b.s) + '</small></div>').join('')
-      : '<div style="font-size:10.5px;color:var(--sub);text-align:center;padding:6px 0;">free</div>') + '</div>';
+      : '<div style="font-size:10.5px;color:var(--sub);text-align:center;padding:6px 0;">' + t('free') + '</div>') + '</div>';
   }
   grid.innerHTML = head + cells;
+}
+
+// ===== LANGUAGE =====
+function applyLang() {
+  document.getElementById('subtitle').textContent = t('subtitle');
+  document.getElementById('todayTitle').textContent = t('today');
+  document.getElementById('weekSummary').textContent = t('week');
+  document.getElementById('weekDesc').textContent = t('weekDesc');
+  document.getElementById('commentsTitle').textContent = t('comments');
+  document.getElementById('cname').placeholder = t('namePh');
+  document.getElementById('ctext').placeholder = t('msgPh');
+  document.getElementById('cbtn').textContent = t('post');
+  document.getElementById('footer').textContent = t('footer');
+  document.getElementById('shareBtn').textContent = t('share');
+  document.getElementById('langBtn').textContent = lang === 'en' ? 'DE' : 'EN';
+  document.documentElement.lang = lang;
+}
+function toggleLang() {
+  lang = lang === 'en' ? 'de' : 'en';
+  try { localStorage.setItem('lang', lang); } catch (e) {}
+  weekRendered = false;
+  applyLang();
+  render(lastData);
+  loadComments();
+}
+
+// ===== SHARE =====
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2200);
+}
+async function share() {
+  const url = location.href.split('#')[0].split('?')[0];
+  if (navigator.share) {
+    try { await navigator.share({ title: t('titleBase'), url: url }); return; }
+    catch (e) { if (e && e.name === 'AbortError') return; }
+  }
+  try {
+    await navigator.clipboard.writeText(url);
+    toast(t('copied'));
+  } catch (e) {
+    toast(url);
+  }
 }
 
 load();
@@ -421,29 +586,29 @@ async function postComment() {
   const btn = document.getElementById('cbtn');
   const name = document.getElementById('cname').value.trim() || 'Anonymous';
   const text = document.getElementById('ctext').value.trim();
-  if (!text) { msgEl.textContent = 'Write something first.'; return; }
-  if (text.length > 500) { msgEl.textContent = 'Too long (max 500 characters).'; return; }
+  if (!text) { msgEl.textContent = t('writeFirst'); return; }
+  if (text.length > 500) { msgEl.textContent = t('tooLong'); return; }
   if (containsProfanity(name) || containsProfanity(text)) {
-    msgEl.textContent = 'Please keep it friendly, that word is not allowed.';
+    msgEl.textContent = t('friendly');
     return;
   }
   if (Date.now() - lastPost < 15000) {
-    msgEl.textContent = 'Easy! You can post again in a few seconds.';
+    msgEl.textContent = t('easy');
     return;
   }
   btn.disabled = true;
-  msgEl.textContent = 'Posting...';
+  msgEl.textContent = t('posting');
   try {
     const res = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ name: name, message: text }) });
     const out = await res.json();
     if (!out.ok) throw new Error(out.error || 'failed');
-    msgEl.textContent = 'Posted!';
+    msgEl.textContent = t('posted');
     document.getElementById('ctext').value = '';
     document.getElementById('counter').textContent = '500';
     lastPost = Date.now();
     loadComments();
   } catch (e) {
-    msgEl.textContent = 'Could not post: ' + e.message;
+    msgEl.textContent = t('postFail') + e.message;
   }
   setTimeout(() => { btn.disabled = false; }, 4000);
 }
@@ -455,7 +620,7 @@ async function loadComments() {
     const comments = await res.json();
     if (!Array.isArray(comments) || !comments.length) {
       list.className = 'empty';
-      list.textContent = 'No comments yet. Be the first!';
+      list.textContent = t('noComments');
       return;
     }
     list.className = '';
@@ -463,9 +628,9 @@ async function loadComments() {
       const d = new Date(c.date);
       const ago = Math.round((Date.now() - d) / 60000);
       let when;
-      if (ago < 1) when = 'just now';
-      else if (ago < 60) when = ago + ' min ago';
-      else if (ago < 1440) when = Math.round(ago / 60) + ' h ago';
+      if (ago < 1) when = t('justNow');
+      else if (ago < 60) when = t('minAgo')(ago);
+      else if (ago < 1440) when = t('hourAgo')(Math.round(ago / 60));
       else when = d.toLocaleDateString();
       const initial = (c.name || '?').trim().charAt(0).toUpperCase();
       return '<div class="comment">' +
@@ -475,7 +640,7 @@ async function loadComments() {
     }).join('');
   } catch (e) {
     list.className = 'empty';
-    list.textContent = 'Comments could not be loaded.';
+    list.textContent = t('loadFail');
   }
 }
 
@@ -486,9 +651,11 @@ document.getElementById('ctext').addEventListener('keydown', function(e) {
   if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); postComment(); }
 });
 
+applyLang();
 if (SCRIPT_URL) {
   document.getElementById('comments').style.display = 'block';
   loadComments();
+  setInterval(loadComments, 60000);
 }
 </script>
 </body>
